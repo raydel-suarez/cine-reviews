@@ -73,6 +73,26 @@ Functional flows are described as Gherkin scenarios and executed via [playwright
 - `e2e/utils/allure.js` exports `attachScreenshot(page, name)`, which additionally attaches a full-page screenshot to the **passing** scenario's Allure report at specific checkpoints (not on every step, only where a distinct visual state is worth recording): the movie grid loading (`movie-list.steps.js`), a movie's detail view and the "not found" view (`movie-detail.steps.js`), validation errors and the reviews-count assertion (`review-form.steps.js`), and the localStorage assertion (`persistence.steps.js`).
 - `npm run test:e2e:allure:generate` / `npm run test:e2e:allure:open` wrap the `allure` CLI (via `allure-commandline`, a devDependency) to render `allure-results/` into a browsable HTML report in `allure-report/` (gitignored).
 
+## Git workflow
+
+This repo is versioned (`main` branch, remote `origin` → `github.com/raydel-suarez/cine-reviews`). Local git plumbing stays as plain `git` (`git add`, `git commit`, `git checkout -b <branch>`, `git status`, `git diff`, `git log`) — `gh` doesn't replace those. Everything that touches GitHub itself must go through the **`gh` CLI** instead of the web UI or raw remote git commands:
+
+- New work: `git checkout -b <branch>` locally as usual, then push and open the PR with `gh pr create` (not a manual `git push` followed by clicking through the GitHub website).
+- Checking status: `gh pr status`, `gh pr view`, `gh pr checks`, `gh pr list` — not the web UI.
+- Merging: `gh pr merge` rather than merging from the browser.
+- Repo-level operations (creating the remote, viewing repo metadata): `gh repo create`, `gh repo view`.
+- Issues, if used: `gh issue create` / `gh issue list` rather than the web UI.
+
+Read-only `gh` commands (`gh pr view/list/status/checks`, `gh repo view`) are pre-approved in `.claude/settings.json`. Anything that changes remote state — `gh pr create`, `gh pr merge`, `git push` — still prompts for confirmation each time, per this project's normal safety defaults; this rule is about *which tool* to use for GitHub flows, not about skipping confirmation.
+
+### Automated branch-per-change + pre-PR approval gate
+
+Two hooks in `.claude/settings.json` (scripts under `.claude/hooks/`) automate the "never commit directly on `main`, always gate a PR on green tests" workflow end to end:
+
+- **`.claude/hooks/pre-edit-branch.sh`** (`PreToolUse` on `Edit|Write`, no path filter — applies to any file in the project): if the current branch is `main`, it creates and checks out `feature/auto-<timestamp>` *before* the edit lands, carrying any uncommitted changes over. If already on a non-`main` branch, it's a no-op. This is what makes "cada vez que se vaya a realizar un cambio se cree una rama feature" automatic — you're only ever editing on `main` for the first edit of a session/task; everything after that stays on the branch that was already created.
+- **`.claude/hooks/stop-pr-gate.sh`** (`Stop`, fires whenever Claude finishes a turn): no-ops immediately unless (a) the current branch isn't `main`, and (b) there are uncommitted changes or commits ahead of `main`. When both hold, it runs the **full** 3-browser suite (`npm run test:e2e`, not the quick Chromium-only one — this is the final gate, not a fast per-edit smoke check) plus `npm run test:e2e:allure:generate`, then returns `{"decision": "block", "reason": "..."}`. That `reason` is fed back to Claude (not shown as a passive message) instructing it to use `AskUserQuestion` to get explicit approval before running `git push` / `gh pr create` — the hook itself never pushes or opens a PR. A stamp file at `.git/.claude-pr-check-stamp` (untracked, keyed on `HEAD` SHA + a hash of `git status --porcelain`) prevents re-prompting on every subsequent turn for the same unchanged state; it only re-fires once new edits or commits happen.
+- Net effect: work on `main` auto-branches on the first edit → tests run on every relevant edit via the existing fast `PostToolUse` hook (see below) → when Claude is about to finish and there's something to ship, the full suite gates a request for your go-ahead to push and open the PR. Nothing reaches `origin` or opens a PR without that explicit approval step.
+
 ## Claude Code project config
 
 `.claude/settings.json` is checked in with baseline permissions for this repo (serving via `python3 -m http.server`, `node --check`, editing `js/`, `css/`, `index.html`, plus `npm install`, `npx playwright`, and editing `e2e/`, `playwright.config.js`, `package.json` for the E2E suite).
