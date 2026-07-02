@@ -1,0 +1,23 @@
+{
+  "name": "cierre-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Automatización E2E de CineReviews con Playwright + playwright-bdd (Gherkin). No afecta el runtime de la app (sigue sin build step).",
+  "scripts": {
+    "test:e2e": "bddgen && playwright test",
+    "test:e2e:quick": "bddgen && playwright test --project=chromium",
+    "test:e2e:ui": "bddgen && playwright test --ui",
+    "test:e2e:headed": "bddgen && playwright test --headed",
+    "test:e2e:report": "playwright show-report",
+    "test:e2e:allure:generate": "allure generate allure-results --clean -o allure-report",
+    "test:e2e:allure:open": "allure open allure-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.48.0",
+    "allure-commandline": "^2.43.0",
+    "allure-js-commons": "^3.10.2",
+    "allure-playwright": "^3.10.2",
+    "playwright-bdd": "^9.2.0"
+  }
+}

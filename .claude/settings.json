@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "permissions": {
+    "allow": [
+      "Bash(python3 -m http.server *)",
+      "Bash(node --check *)",
+      "Bash(npm install)",
+      "Bash(npm install -D *)",
+      "Bash(npm run test:e2e*)",
+      "Bash(npx playwright *)",
+      "Bash(npx bddgen*)",
+      "Bash(npx allure *)",
+      "Read",
+      "Edit(css/**)",
+      "Edit(js/**)",
+      "Edit(index.html)",
+      "Edit(e2e/**)",
+      "Edit(playwright.config.js)",
+      "Edit(package.json)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "FILE=$(jq -r '.tool_input.file_path // .tool_response.filePath // empty'); case \"$FILE\" in */js/*|*/css/*|*/index.html) npm run test:e2e:quick > e2e/.last-run.log 2>&1; TEST_EXIT=$?; npm run test:e2e:allure:generate >> e2e/.last-run.log 2>&1; if [ $TEST_EXIT -eq 0 ]; then exit 0; else tail -n 40 e2e/.last-run.log; exit 2; fi ;; *) exit 0 ;; esac",
+            "timeout": 120,
+            "async": true,
+            "asyncRewake": true,
+            "rewakeSummary": "⚠️ Pruebas E2E fallando",
+            "rewakeMessage": "Las pruebas E2E automatizadas (npm run test:e2e:quick) fallaron después de este cambio en la aplicación. El reporte Allure se regeneró igual en allure-report/. Detalle completo en e2e/.last-run.log:",
+            "statusMessage": "Corriendo pruebas E2E y generando reporte Allure..."
+          }
+        ]
+      }
+    ]
+  }
+}
