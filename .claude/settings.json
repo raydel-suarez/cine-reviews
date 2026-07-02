@@ -10,6 +10,17 @@
       "Bash(npx playwright *)",
       "Bash(npx bddgen*)",
       "Bash(npx allure *)",
+      "Bash(gh pr view*)",
+      "Bash(gh pr list*)",
+      "Bash(gh pr status*)",
+      "Bash(gh pr checks*)",
+      "Bash(gh repo view*)",
+      "Bash(gh issue list*)",
+      "Bash(gh issue view*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git branch*)",
       "Read",
       "Edit(css/**)",
       "Edit(js/**)",
@@ -20,6 +31,19 @@
     ]
   },
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/pre-edit-branch.sh",
+            "timeout": 15,
+            "statusMessage": "Verificando rama de trabajo..."
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write",
@@ -33,6 +57,18 @@
             "rewakeSummary": "⚠️ Pruebas E2E fallando",
             "rewakeMessage": "Las pruebas E2E automatizadas (npm run test:e2e:quick) fallaron después de este cambio en la aplicación. El reporte Allure se regeneró igual en allure-report/. Detalle completo en e2e/.last-run.log:",
             "statusMessage": "Corriendo pruebas E2E y generando reporte Allure..."
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/stop-pr-gate.sh",
+            "timeout": 180,
+            "statusMessage": "Corriendo la suite E2E completa antes de proponer el PR..."
           }
         ]
       }
